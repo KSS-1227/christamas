@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas — Interactive Greeting Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Montserrat:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-green: #0b3b24;
+      --bg-green-dark: #062114;
+      --bg-green-light: #125233;
+      --crimson: #c41e3a;
+      --crimson-deep: #9e172e;
+      --crimson-dark: #7a1022;
+      --crimson-light: #d62d48;
+      --gold: #e6c15c;
+      --gold-bright: #f7dc88;
+      --gold-deep: #b88a28;
+      --parchment: #fdf8ee;
+      --parchment-edge: #f3e8d2;
+      --ink: #2c1e16;
+      --ink-muted: #5c4538;
+      --holly-green: #1e5631;
+      --holly-light: #2e7d47;
+      --env-w: min(88vw, 420px);
+      --env-h: calc(var(--env-w) * 0.65);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-green);
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(22, 92, 58, 0.55) 0%, transparent 65%),
+        radial-gradient(circle at 50% 50%, var(--bg-green) 0%, var(--bg-green-dark) 100%);
+      font-family: "Cormorant Garamond", Georgia, serif;
+      color: var(--parchment);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle festive SVG background pattern */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-pattern-layer {
+      position: absolute;
+      inset: -40px;
+      opacity: 0.22;
+      background-repeat: repeat;
+      background-size: 260px 260px;
+    }
+
+    .bg-twinkles {
+      position: absolute;
+      inset: 0;
+    }
+
+    .twinkle-star {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      opacity: 0.35;
+      animation: twinkle var(--dur, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes twinkle {
+      0%, 100% {
+        opacity: 0.18;
+        transform: scale(0.85) rotate(0deg);
+      }
+      50% {
+        opacity: 0.65;
+        transform: scale(1.15) rotate(15deg);
+      }
+    }
+
+    /* Main interactive stage */
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      padding: 16px;
+    }
+
+    .envelope-scene {
+      position: relative;
+      width: var(--env-w);
+      height: var(--env-h);
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.9s ease;
+    }
+
+    .envelope-scene.is-revealed {
+      transform: translateY(58px) scale(0.86);
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    /* Envelope shadow on background */
+    .envelope-shadow {
+      position: absolute;
+      inset: 6% 3% -8% 3%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.18) 58%, transparent 78%);
+      filter: blur(12px);
+      z-index: 0;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      outline: none;
+    }
+
+    .envelope-wrapper:not(.is-opening):not(.is-revealed):hover,
+    .envelope-wrapper:not(.is-opening):not(.is-revealed):focus-visible {
+      transform: translateY(-6px) scale(1.018);
+    }
+
+    .envelope-wrapper:not(.is-opening):not(.is-revealed):hover .envelope-shadow {
+      transform: translateY(8px) scale(1.03);
+    }
+
+    .envelope-wrapper:focus-visible {
+      box-shadow: 0 0 0 3px rgba(230, 193, 92, 0.65);
+      border-radius: 10px;
+    }
+
+    /* Envelope interior back */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 50% 25%, #8f1429 0%, var(--crimson-dark) 100%);
+      box-shadow:
+        inset 0 12px 26px rgba(0, 0, 0, 0.35),
+        0 14px 36px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+    }
+
+    /* Subtle paper grain overlay */
+    .paper-grain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+    }
+
+    /* Envelope front pocket (left, right, bottom folds) */
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: 10px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .envelope-front svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 3D Animated Top Flap */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 62%;
+      z-index: 4;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.45, 0.05, 0.25, 1),
+                  z-index 0s linear 0.38s;
+      pointer-events: none;
+    }
+
+    .envelope-wrapper.is-opening .envelope-flap,
+    .envelope-wrapper.is-revealed .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .flap-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flap-face svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .flap-back {
+      transform: rotateX(180deg);
+    }
+
+    /* Golden Christmas Bells & Ribbon Seal */
+    .bell-seal {
+      position: absolute;
+      left: 50%;
+      bottom: 4%;
+      transform: translate(-50%, 36%);
+      width: clamp(68px, 18vw, 88px);
+      height: clamp(68px, 18vw, 88px);
+      z-index: 5;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.42));
+      transition: opacity 0.3s ease, transform 0.4s ease;
+    }
+
+    .envelope-wrapper.is-opening .bell-seal,
+    .envelope-wrapper.is-revealed .bell-seal {
+      opacity: 0.92;
+    }
+
+    /* Click to Open Prompt */
+    .open-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: -48px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(6, 33, 20, 0.65);
+      border: 1px solid rgba(230, 193, 92, 0.4);
+      color: var(--gold-bright);
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(0.72rem, 2.2vw, 0.85rem);
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      animation: pulsePrompt 2.2s ease-in-out infinite;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .envelope-wrapper.is-opening .open-prompt,
+    .envelope-wrapper.is-revealed .open-prompt {
+      opacity: 0;
+      transform: translateX(-50%) translateY(8px);
+      animation: none;
+    }
+
+    @keyframes pulsePrompt {
+      0%, 100% {
+        opacity: 0.72;
+        transform: translateX(-50%) scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1.045);
+      }
+    }
+
+    /* Letter Card (starts inside envelope, slides up, expands to center) */
+    .letter-card {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(92vw, 540px);
+      min-height: min(68vh, 410px);
+      max-height: 86vh;
+      z-index: 2;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% 35%, #fffdf7 0%, var(--parchment) 65%, var(--parchment-edge) 100%);
+      color: var(--ink);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.52),
+        0 4px 16px rgba(0, 0, 0, 0.25),
+        inset 0 0 0 1px rgba(184, 138, 40, 0.25);
+      padding: clamp(28px, 6vw, 48px) clamp(24px, 5.5vw, 46px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -44%) scale(0.54);
+      transition:
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease;
+      overflow: hidden;
+    }
+
+    .letter-card.is-sliding {
+      z-index: 2;
+      opacity: 1;
+      transform: translate(-50%, -92%) scale(0.62);
+    }
+
+    .letter-card.is-expanded {
+      z-index: 20;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Inner decorative border on letter */
+    .letter-inner-frame {
+      position: absolute;
+      inset: 14px;
+      border: 1.5px solid rgba(184, 138, 40, 0.42);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .letter-inner-frame::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 0.75px dashed rgba(30, 86, 49, 0.28);
+      border-radius: 5px;
+    }
+
+    /* Holly & winter corner accents */
+    .holly-corner {
+      position: absolute;
+      width: clamp(68px, 15vw, 102px);
+      height: clamp(68px, 15vw, 102px);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .holly-tl {
+      top: 6px;
+      left: 6px;
+    }
+
+    .holly-tr {
+      top: 6px;
+      right: 6px;
+      transform: scaleX(-1);
+    }
+
+    .holly-bl {
+      bottom: 6px;
+      left: 6px;
+      transform: scaleY(-1);
+    }
+
+    .holly-br {
+      bottom: 6px;
+      right: 6px;
+      transform: scale(-1, -1);
+    }
+
+    .letter-content {
+      position: relative;
+      z-index: 2;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(12px, 2.5vh, 20px);
+    }
+
+    .letter-crest {
+      width: 44px;
+      height: 44px;
+      opacity: 0.92;
+    }
+
+    .letter-eyebrow {
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(0.65rem, 1.8vw, 0.78rem);
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--holly-green);
+    }
+
+    .letter-message {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(1.55rem, 4.6vw, 2.25rem);
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+
+    .letter-message .family-name {
+      font-family: "Great Vibes", "Cormorant Garamond", cursive;
+      font-size: clamp(2.15rem, 6.2vw, 3.05rem);
+      font-weight: 400;
+      color: var(--crimson-deep);
+      display: block;
+      margin-bottom: 4px;
+      line-height: 1.18;
+    }
+
+    .letter-divider {
+      width: 90px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-deep), transparent);
+      border-radius: 2px;
+    }
+
+    .letter-subnote {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1rem, 2.6vw, 1.18rem);
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* Controls below message */
+    .letter-actions {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-card {
+      appearance: none;
+      border: 1px solid rgba(184, 138, 40, 0.55);
+      background: rgba(255, 253, 247, 0.85);
+      color: var(--crimson-deep);
+      font-family: "Montserrat", sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-card:hover,
+    .btn-card:focus-visible {
+      background: var(--crimson-deep);
+      color: #fff;
+      border-color: var(--crimson-deep);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(158, 23, 46, 0.28);
+      outline: none;
+    }
+
+    .btn-card.btn-secondary {
+      color: var(--holly-green);
+      border-color: rgba(30, 86, 49, 0.35);
+    }
+
+    .btn-card.btn-secondary:hover,
+    .btn-card.btn-secondary:focus-visible {
+      background: var(--holly-green);
+      color: #fff;
+      border-color: var(--holly-green);
+      box-shadow: 0 4px 12px rgba(30, 86, 49, 0.25);
+    }
+
+    /* Ice Confetti Canvas */
+    #ice-confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    @media (max-width: 480px) {
+      .letter-card {
+        min-height: 350px;
+      }
+      .open-prompt {
+        bottom: -44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .twinkle-star,
+      .open-prompt {
+        animation: none;
+      }
+      .envelope-flap,
+      .letter-card,
+      .envelope-scene {
+        transition-duration: 0.2s;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =======================================================================
+       1. SUBTLE FESTIVE BACKGROUND (Trees, Golden Stars, Snowflakes, Ornaments)
+       ======================================================================= -->
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bg-pattern-layer" id="bg-pattern-layer"></div>
+    <div class="bg-twinkles" id="bg-twinkles"></div>
+  </div>
+
+  <!-- =======================================================================
+       2. ICE CONFETTI CANVAS
+       ======================================================================= -->
+  <canvas id="ice-confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- =======================================================================
+       3. CENTERPIECE ENVELOPE & REVEALABLE LETTER
+       ======================================================================= -->
+  <main class="stage">
+    <div class="envelope-scene" id="envelope-scene">
+      <div class="envelope-shadow"></div>
+
+      <div
+        class="envelope-wrapper"
+        id="envelope-wrapper"
+        role="button"
+        tabindex="0"
+        aria-label="Open Christmas greeting card"
+      >
+        <!-- Envelope Back -->
+        <div class="envelope-back">
+          <div class="paper-grain"></div>
+        </div>
+
+        <!-- Envelope Front Pocket -->
+        <div class="envelope-front">
+          <svg viewBox="0 0 420 275" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pocketLeft" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#B81D36" />
+                <stop offset="100%" stop-color="#9B162C" />
+              </linearGradient>
+              <linearGradient id="pocketRight" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#C41E3A" />
+                <stop offset="100%" stop-color="#A1172E" />
+              </linearGradient>
+              <linearGradient id="pocketBottom" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#CC2440" />
+                <stop offset="100%" stop-color="#A61830" />
+              </linearGradient>
+            </defs>
+            <!-- Left fold -->
+            <polygon points="0,0 218,148 0,275" fill="url(#pocketLeft)" />
+            <!-- Right fold -->
+            <polygon points="420,0 202,148 420,275" fill="url(#pocketRight)" />
+            <!-- Bottom fold -->
+            <polygon
+              points="0,275 210,126 420,275"
+              fill="url(#pocketBottom)"
+              stroke="rgba(230, 193, 92, 0.25)"
+              stroke-width="1.2"
+            />
+            <!-- Subtle gold trim along bottom V -->
+            <polyline
+              points="4,273 210,128 416,273"
+              fill="none"
+              stroke="rgba(247, 220, 136, 0.28)"
+              stroke-width="1"
+            />
+          </svg>
+          <div class="paper-grain"></div>
+        </div>
+
+        <!-- 3D Top Flap with Golden Bells & Ribbon Seal -->
+        <div class="envelope-flap" id="envelope-flap">
+          <!-- Outer crimson flap -->
+          <div class="flap-face flap-front">
+            <svg viewBox="0 0 420 172" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="flapOuter" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#CF2441" />
+                  <stop offset="100%" stop-color="#B01A32" />
+                </linearGradient>
+                <filter id="flapShadow" x="-10%" y="-10%" width="120%" height="130%">
+                  <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.35" />
+                </filter>
+              </defs>
+              <path
+                d="M0,10 Q0,0 10,0 L410,0 Q420,0 420,10 L220,162 Q210,170 200,162 Z"
+                fill="url(#flapOuter)"
+                filter="url(#flapShadow)"
+              />
+              <path
+                d="M14,6 L406,6 L210,154 Z"
+                fill="none"
+                stroke="rgba(247, 220, 136, 0.26)"
+                stroke-width="1"
+              />
+            </svg>
+
+            <!-- Golden Christmas Bells & Festive Ribbon Seal -->
+            <div class="bell-seal" aria-hidden="true">
+              <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="waxGold" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#FFF2B2" />
+                    <stop offset="45%" stop-color="#E6C15C" />
+                    <stop offset="85%" stop-color="#B88A28" />
+                    <stop offset="100%" stop-color="#8A6314" />
+                  </radialGradient>
+                  <linearGradient id="bellMetal" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFF5C8" />
+                    <stop offset="45%" stop-color="#F2CC68" />
+                    <stop offset="100%" stop-color="#9E7119" />
+                  </linearGradient>
+                  <linearGradient id="ribbonRed" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#E63950" />
+                    <stop offset="100%" stop-color="#8F1124" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Wax-style golden medallion -->
+                <circle cx="50" cy="52" r="39" fill="url(#waxGold)" stroke="#7A5610" stroke-width="1.5" />
+                <circle cx="50" cy="52" r="33" fill="none" stroke="rgba(255,248,220,0.45)" stroke-width="1" stroke-dasharray="3 2" />
+
+                <!-- Left Bell -->
+                <g transform="translate(38, 56) rotate(-18)">
+                  <path
+                    d="M-11,10 C-11,-5 -7,-14 0,-14 C7,-14 11,-5 11,10 L14,15 L-14,15 Z"
+                    fill="url(#bellMetal)"
+                    stroke="#7D5811"
+                    stroke-width="1.2"
+                  />
+                  <circle cx="0" cy="17" r="3.2" fill="#8A6314" />
+                  <path d="M-5,-7 C-5,-10 -2,-11 0,-11" fill="none" stroke="#FFF9DE" stroke-width="1.4" stroke-linecap="round" />
+                </g>
+
+                <!-- Right Bell -->
+                <g transform="translate(62, 56) rotate(18)">
+                  <path
+                    d="M-11,10 C-11,-5 -7,-14 0,-14 C7,-14 11,-5 11,10 L14,15 L-14,15 Z"
+                    fill="url(#bellMetal)"
+                    stroke="#7D5811"
+                    stroke-width="1.2"
+                  />
+                  <circle cx="0" cy="17" r="3.2" fill="#8A6314" />
+                  <path d="M-5,-7 C-5,-10 -2,-11 0,-11" fill="none" stroke="#FFF9DE" stroke-width="1.4" stroke-linecap="round" />
+                </g>
+
+                <!-- Festive Ribbon Bow tying the bells -->
+                <g transform="translate(50, 35)">
+                  <!-- Ribbon tails -->
+                  <path d="M-3,4 L-12,18 L-6,15 L-2,19 Z" fill="url(#ribbonRed)" stroke="#680B18" stroke-width="0.8" />
+                  <path d="M3,4 L12,18 L6,15 L2,19 Z" fill="url(#ribbonRed)" stroke="#680B18" stroke-width="0.8" />
+                  <!-- Bow loops -->
+                  <path d="M-2,0 C-12,-10 -20,-4 -15,4 C-11,9 -3,4 -2,2 Z" fill="url(#ribbonRed)" stroke="#680B18" stroke-width="0.9" />
+                  <path d="M2,0 C12,-10 20,-4 15,4 C11,9 3,4 2,2 Z" fill="url(#ribbonRed)" stroke="#680B18" stroke-width="0.9" />
+                  <!-- Center knot -->
+                  <circle cx="0" cy="1" r="4" fill="#D92642" stroke="#680B18" stroke-width="0.9" />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Inner cream-lined flap (visible when rotated 180deg) -->
+          <div class="flap-face flap-back">
+            <svg viewBox="0 0 420 172" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="flapInner" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9A162C" />
+                  <stop offset="100%" stop-color="#7D1022" />
+                </linearGradient>
+              </defs>
+              <path d="M0,10 Q0,0 10,0 L410,0 Q420,0 420,10 L220,162 Q210,170 200,162 Z" fill="url(#flapInner)" />
+              <path d="M18,6 L402,6 L210,152 Z" fill="#F8EED8" opacity="0.16" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Gentle Pulsing Prompt -->
+        <div class="open-prompt" id="open-prompt">
+          <span>Click to Open</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Festive Cream/Parchment Greeting Card -->
+    <article
+      class="letter-card"
+      id="letter-card"
+      aria-hidden="true"
+      aria-live="polite"
+    >
+      <div class="letter-inner-frame"></div>
+
+      <!-- Holly Leaves, Berries & Winter Accents (4 Corners) -->
+      <svg class="holly-corner holly-tl" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- Pine needles -->
+        <g stroke="#2E7D47" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+          <line x1="22" y1="22" x2="48" y2="12" />
+          <line x1="22" y1="22" x2="54" y2="20" />
+          <line x1="22" y1="22" x2="12" y2="48" />
+          <line x1="22" y1="22" x2="20" y2="54" />
+        </g>
+        <!-- Holly Leaf 1 -->
+        <path
+          d="M24,22 C35,10 52,10 64,18 C57,25 58,33 64,37 C50,38 38,34 24,22 Z"
+          fill="#1E5631"
+          stroke="#13381F"
+          stroke-width="1"
+        />
+        <path d="M26,22 L56,24" stroke="#74A882" stroke-width="0.9" opacity="0.7" />
+        <!-- Holly Leaf 2 -->
+        <path
+          d="M22,24 C10,35 10,52 18,64 C25,57 33,58 37,64 C38,50 34,38 22,24 Z"
+          fill="#26693D"
+          stroke="#13381F"
+          stroke-width="1"
+        />
+        <path d="M22,26 L24,56" stroke="#74A882" stroke-width="0.9" opacity="0.7" />
+        <!-- Crimson Berries -->
+        <circle cx="24" cy="24" r="5.5" fill="#C41E3A" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="33" cy="29" r="4.8" fill="#D62D48" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="28" cy="34" r="4.5" fill="#B21A32" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="22.5" cy="22.5" r="1.4" fill="#FFD6DC" opacity="0.85" />
+        <circle cx="31.5" cy="27.5" r="1.2" fill="#FFD6DC" opacity="0.85" />
+        <!-- Tiny gold winter star accent -->
+        <path d="M74,16 L76,20 L80,22 L76,24 L74,28 L72,24 L68,22 L72,20 Z" fill="#D4A93B" opacity="0.8" />
+      </svg>
+
+      <svg class="holly-corner holly-tr" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E7D47" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+          <line x1="22" y1="22" x2="48" y2="12" />
+          <line x1="22" y1="22" x2="54" y2="20" />
+          <line x1="22" y1="22" x2="12" y2="48" />
+          <line x1="22" y1="22" x2="20" y2="54" />
+        </g>
+        <path d="M24,22 C35,10 52,10 64,18 C57,25 58,33 64,37 C50,38 38,34 24,22 Z" fill="#1E5631" stroke="#13381F" stroke-width="1" />
+        <path d="M22,24 C10,35 10,52 18,64 C25,57 33,58 37,64 C38,50 34,38 22,24 Z" fill="#26693D" stroke="#13381F" stroke-width="1" />
+        <circle cx="24" cy="24" r="5.5" fill="#C41E3A" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="33" cy="29" r="4.8" fill="#D62D48" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="28" cy="34" r="4.5" fill="#B21A32" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="22.5" cy="22.5" r="1.4" fill="#FFD6DC" opacity="0.85" />
+        <path d="M74,16 L76,20 L80,22 L76,24 L74,28 L72,24 L68,22 L72,20 Z" fill="#D4A93B" opacity="0.8" />
+      </svg>
+
+      <svg class="holly-corner holly-bl" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E7D47" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+          <line x1="22" y1="22" x2="48" y2="12" />
+          <line x1="22" y1="22" x2="54" y2="20" />
+          <line x1="22" y1="22" x2="12" y2="48" />
+          <line x1="22" y1="22" x2="20" y2="54" />
+        </g>
+        <path d="M24,22 C35,10 52,10 64,18 C57,25 58,33 64,37 C50,38 38,34 24,22 Z" fill="#1E5631" stroke="#13381F" stroke-width="1" />
+        <path d="M22,24 C10,35 10,52 18,64 C25,57 33,58 37,64 C38,50 34,38 22,24 Z" fill="#26693D" stroke="#13381F" stroke-width="1" />
+        <circle cx="24" cy="24" r="5.5" fill="#C41E3A" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="33" cy="29" r="4.8" fill="#D62D48" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="28" cy="34" r="4.5" fill="#B21A32" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="22.5" cy="22.5" r="1.4" fill="#FFD6DC" opacity="0.85" />
+      </svg>
+
+      <svg class="holly-corner holly-br" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="#2E7D47" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+          <line x1="22" y1="22" x2="48" y2="12" />
+          <line x1="22" y1="22" x2="54" y2="20" />
+          <line x1="22" y1="22" x2="12" y2="48" />
+          <line x1="22" y1="22" x2="20" y2="54" />
+        </g>
+        <path d="M24,22 C35,10 52,10 64,18 C57,25 58,33 64,37 C50,38 38,34 24,22 Z" fill="#1E5631" stroke="#13381F" stroke-width="1" />
+        <path d="M22,24 C10,35 10,52 18,64 C25,57 33,58 37,64 C38,50 34,38 22,24 Z" fill="#26693D" stroke="#13381F" stroke-width="1" />
+        <circle cx="24" cy="24" r="5.5" fill="#C41E3A" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="33" cy="29" r="4.8" fill="#D62D48" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="28" cy="34" r="4.5" fill="#B21A32" stroke="#7A1022" stroke-width="0.8" />
+        <circle cx="22.5" cy="22.5" r="1.4" fill="#FFD6DC" opacity="0.85" />
+      </svg>
+
+      <div class="letter-content">
+        <!-- Delicate snowflake/star crest -->
+        <svg class="letter-crest" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g stroke="#B88A28" stroke-width="1.6" stroke-linecap="round" fill="none">
+            <line x1="24" y1="4" x2="24" y2="44" />
+            <line x1="6.7" y1="14" x2="41.3" y2="34" />
+            <line x1="41.3" y1="14" x2="6.7" y2="34" />
+            <polyline points="19,9 24,14 29,9" />
+            <polyline points="19,39 24,34 29,39" />
+            <polyline points="10,19 15,18 14,13" />
+            <polyline points="38,29 33,30 34,35" />
+            <polyline points="34,13 33,18 38,19" />
+            <polyline points="14,35 15,30 10,29" />
+          </g>
+          <circle cx="24" cy="24" r="3.5" fill="#C41E3A" />
+        </svg>
+
+        <div class="letter-eyebrow">Season&rsquo;s Greetings</div>
+
+        <h1 class="letter-message">
+          <span class="family-name" id="family-name-display">[Family Name]</span>
+          &amp; family wish you a Merry Christmas
+        </h1>
+
+        <div class="letter-divider"></div>
+
+        <p class="letter-subnote" id="subnote-display">
+          May your home be filled with warmth, joy, and the gentle magic of winter.
+        </p>
+
+        <div class="letter-actions">
+          <button type="button" class="btn-card" id="replay-btn">
+            &#8635; Replay
+          </button>
+          <button type="button" class="btn-card btn-secondary" id="close-btn">
+            &times; Close
+          </button>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    /* =========================================================================
+       EASY CONFIGURATION — Edit your name & optional sub-message here!
+       ========================================================================= */
+    const CARD_CONFIG = {
+      familyName: "[Family Name]", // e.g., "The Sharma Family" or "Rohan"
+      subMessage: "May your home be filled with warmth, joy, and the gentle magic of winter."
+    };
+
+    // Apply configured text
+    document.getElementById("family-name-display").textContent = CARD_CONFIG.familyName;
+    document.getElementById("subnote-display").textContent = CARD_CONFIG.subMessage;
+
+    /* =========================================================================
+       BACKGROUND ILLUSTRATED PATTERN & TWINKLING STARS
+       ========================================================================= */
+    (function buildFestiveBackground() {
+      const patternSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260">
+          <!-- Miniature Christmas Tree 1 -->
+          <g transform="translate(46, 48)" fill="none" stroke="#E6C15C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="0,-24 -12,-6 -5,-6 -16,10 -7,10 -20,26 20,26 7,10 16,10 5,-6 12,-6" fill="rgba(230, 193, 92, 0.14)" />
+            <rect x="-3" y="26" width="6" height="7" fill="rgba(230, 193, 92, 0.25)" />
+            <polygon points="0,-31 2,-26 7,-26 3,-23 4,-18 0,-21 -4,-18 -3,-23 -7,-26 -2,-26" fill="#E6C15C" stroke="none" />
+          </g>
+
+          <!-- Miniature Christmas Tree 2 -->
+          <g transform="translate(196, 178) scale(0.85)" fill="none" stroke="#E6C15C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="0,-24 -12,-6 -5,-6 -16,10 -7,10 -20,26 20,26 7,10 16,10 5,-6 12,-6" fill="rgba(230, 193, 92, 0.12)" />
+            <rect x="-3" y="26" width="6" height="7" fill="rgba(230, 193, 92, 0.22)" />
+          </g>
+
+          <!-- Holiday Ornament 1 -->
+          <g transform="translate(185, 56)" stroke="#E6C15C" stroke-width="1.3" fill="none">
+            <line x1="0" y1="-24" x2="0" y2="-13" />
+            <rect x="-4" y="-13" width="8" height="4" rx="1" fill="rgba(230, 193, 92, 0.35)" />
+            <circle cx="0" cy="2" r="12" fill="rgba(196, 30, 58, 0.24)" />
+            <path d="M-10,2 Q0,-4 10,2" />
+            <path d="M-9,7 Q0,1 9,7" />
+          </g>
+
+          <!-- Holiday Ornament 2 -->
+          <g transform="translate(64, 192)" stroke="#E6C15C" stroke-width="1.3" fill="none">
+            <line x1="0" y1="-20" x2="0" y2="-11" />
+            <rect x="-3.5" y="-11" width="7" height="3.5" rx="1" fill="rgba(230, 193, 92, 0.35)" />
+            <circle cx="0" cy="1" r="10.5" fill="rgba(230, 193, 92, 0.15)" />
+            <circle cx="0" cy="1" r="3" fill="rgba(230, 193, 92, 0.3)" />
+          </g>
+
+          <!-- Delicate Snowflakes -->
+          <g transform="translate(128, 126)" stroke="#DCF2FF" stroke-width="1.2" stroke-linecap="round" opacity="0.85">
+            <line x1="0" y1="-15" x2="0" y2="15" />
+            <line x1="-13" y1="-7.5" x2="13" y2="7.5" />
+            <line x1="13" y1="-7.5" x2="-13" y2="7.5" />
+            <polyline points="-3,-10 0,-7 3,-10" fill="none" />
+            <polyline points="-3,10 0,7 3,10" fill="none" />
+          </g>
+
+          <g transform="translate(22, 128) scale(0.7)" stroke="#DCF2FF" stroke-width="1.3" stroke-linecap="round" opacity="0.75">
+            <line x1="0" y1="-14" x2="0" y2="14" />
+            <line x1="-12" y1="-7" x2="12" y2="7" />
+            <line x1="12" y1="-7" x2="-12" y2="7" />
+          </g>
+
+          <!-- Golden Stars -->
+          <path d="M124,36 L126,42 L132,44 L126,46 L124,52 L122,46 L116,44 L122,42 Z" fill="#F7DC88" />
+          <path d="M236,112 L237.5,116.5 L242,118 L237.5,119.5 L236,124 L234.5,119.5 L230,118 L234.5,116.5 Z" fill="#F7DC88" />
+          <path d="M132,222 L133.5,226.5 L138,228 L133.5,229.5 L132,234 L130.5,229.5 L126,228 L130.5,226.5 Z" fill="#F7DC88" />
+        </svg>
+      `.trim();
+
+      const patternEl = document.getElementById("bg-pattern-layer");
+      patternEl.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(patternSvg)}")`;
+
+      const twinklesEl = document.getElementById("bg-twinkles");
+      const starPositions = [
+        [8, 12], [22, 74], [14, 42], [86, 16], [91, 68], [76, 84],
+        [36, 14], [62, 10], [45, 88], [10, 88], [92, 34], [68, 46]
+      ];
+      starPositions.forEach(([x, y], idx) => {
+        const star = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        star.setAttribute("viewBox", "0 0 24 24");
+        star.classList.add("twinkle-star");
+        star.style.left = `${x}%`;
+        star.style.top = `${y}%`;
+        star.style.setProperty("--dur", `${3.2 + (idx % 4) * 0.9}s`);
+        star.style.setProperty("--delay", `${(idx * 0.45) % 3}s`);
+        star.innerHTML = `<path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z" fill="#F7DC88"/>`;
+        twinklesEl.appendChild(star);
+      });
+    })();
+
+    /* =========================================================================
+       SHIMMERING ICE CONFETTI PARTICLE SYSTEM (Canvas)
+       ========================================================================= */
+    const IceConfetti = (function () {
+      const canvas = document.getElementById("ice-confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      let particles = [];
+      let rafId = null;
+
+      const ICE_PALETTE = [
+        "rgba(186, 230, 253, 0.9)", // icy sky blue
+        "rgba(125, 211, 252, 0.85)", // glacial blue
+        "rgba(224, 242, 254, 0.92)", // frost white-blue
+        "rgba(255, 255, 255, 0.94)", // crisp snow white
+        "rgba(203, 213, 225, 0.88)", // shimmering silver
+        "rgba(165, 243, 252, 0.85)"  // cyan ice crystal
+      ];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      function createParticle(originX, originY) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45; // upward fan
+        const speed = 5.5 + Math.random() * 9.5;
+        const shapes = ["shard", "diamond", "snowflake", "crystal"];
+        return {
+          x: originX + (Math.random() - 0.5) * 90,
+          y: originY + (Math.random() - 0.5) * 20,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 4 + Math.random() * 7.5,
+          color: ICE_PALETTE[Math.floor(Math.random() * ICE_PALETTE.length)],
+          shape: shapes[Math.floor(Math.random() * shapes.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.14,
+          tiltPhase: Math.random() * Math.PI * 2,
+          tiltSpeed: 0.06 + Math.random() * 0.08,
+          swayPhase: Math.random() * Math.PI * 2,
+          gravity: 0.12 + Math.random() * 0.08,
+          drag: 0.985,
+          alpha: 1,
+          shimmerPhase: Math.random() * Math.PI * 2
+        };
+      }
+
+      function drawShape(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+
+        const scaleX = Math.cos(p.tiltPhase);
+        ctx.scale(Math.abs(scaleX) < 0.2 ? 0.2 : scaleX, 1);
+
+        const shimmer = 0.65 + 0.35 * Math.sin(p.shimmerPhase);
+        ctx.globalAlpha = Math.max(0, p.alpha * shimmer);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 0.8;
+
+        const s = p.size;
+
+        if (p.shape === "shard") {
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.lineTo(s * 0.55, s * 0.7);
+          ctx.lineTo(-s * 0.45, s * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.shape === "diamond") {
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.lineTo(s * 0.6, 0);
+          ctx.lineTo(0, s);
+          ctx.lineTo(-s * 0.6, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.shape === "crystal") {
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3;
+            const px = Math.cos(a) * s * 0.8;
+            const py = Math.sin(a) * s * 0.8;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // 6-point snowflake
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const a = (i * Math.PI) / 3;
+            const dx = Math.cos(a) * s * 0.9;
+            const dy = Math.sin(a) * s * 0.9;
+            ctx.moveTo(-dx, -dy);
+            ctx.lineTo(dx, dy);
+          }
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.swayPhase += 0.04;
+          p.x += p.vx + Math.sin(p.swayPhase) * 0.45;
+          p.y += p.vy;
+          p.rotation += p.rotSpeed;
+          p.tiltPhase += p.tiltSpeed;
+          p.shimmerPhase += 0.12;
+
+          if (p.y > window.innerHeight * 0.78) {
+            p.alpha -= 0.018;
+          }
+
+          if (p.alpha <= 0 || p.y > window.innerHeight + 40) {
+            particles.splice(i, 1);
+          } else {
+            drawShape(p);
+          }
+        }
+
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      function burst(originX, originY, count = 115) {
+        for (let i = 0; i < count; i++) {
+          particles.push(createParticle(originX, originY));
+        }
+        if (!rafId) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function clear() {
+        particles = [];
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+
+      return { burst, clear };
+    })();
+
+    /* =========================================================================
+       ENVELOPE OPENING & LETTER REVEAL CHOREOGRAPHY
+       ========================================================================= */
+    (function initCardInteraction() {
+      const scene = document.getElementById("envelope-scene");
+      const wrapper = document.getElementById("envelope-wrapper");
+      const letter = document.getElementById("letter-card");
+      const replayBtn = document.getElementById("replay-btn");
+      const closeBtn = document.getElementById("close-btn");
+
+      let state = "closed"; // "closed" | "animating" | "open"
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach((id) => clearTimeout(id));
+        timers = [];
+      }
+
+      function openCard() {
+        if (state !== "closed") return;
+        state = "animating";
+
+        wrapper.classList.add("is-opening");
+
+        // Trigger ice confetti burst from the top mouth of the envelope
+        const rect = wrapper.getBoundingClientRect();
+        const originX = rect.left + rect.width / 2;
+        const originY = rect.top + rect.height * 0.25;
+
+        timers.push(
+          setTimeout(() => {
+            IceConfetti.burst(originX, originY, 125);
+          }, 220)
+        );
+
+        // Slide letter upward out of the envelope pocket
+        timers.push(
+          setTimeout(() => {
+            letter.classList.add("is-sliding");
+          }, 420)
+        );
+
+        // Expand letter smoothly to center of the screen
+        timers.push(
+          setTimeout(() => {
+            letter.classList.remove("is-sliding");
+            letter.classList.add("is-expanded");
+            letter.setAttribute("aria-hidden", "false");
+            wrapper.classList.remove("is-opening");
+            wrapper.classList.add("is-revealed");
+            scene.classList.add("is-revealed");
+            state = "open";
+          }, 1020)
+        );
+      }
+
+      function closeCard(onClosedCallback) {
+        if (state === "closed") {
+          if (onClosedCallback) onClosedCallback();
+          return;
+        }
+        clearTimers();
+        state = "animating";
+
+        letter.classList.remove("is-expanded", "is-sliding");
+        letter.setAttribute("aria-hidden", "true");
+        scene.classList.remove("is-revealed");
+
+        timers.push(
+          setTimeout(() => {
+            wrapper.classList.remove("is-revealed", "is-opening");
+            state = "closed";
+            if (onClosedCallback) {
+              timers.push(setTimeout(onClosedCallback, 550));
+            }
+          }, 380)
+        );
+      }
+
+      wrapper.addEventListener("click", openCard);
+      wrapper.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openCard();
+        }
+      });
+
+      closeBtn.addEventListener("click", () => {
+        IceConfetti.clear();
+        closeCard();
+      });
+
+      replayBtn.addEventListener("click", () => {
+        IceConfetti.clear();
+        closeCard(openCard);
+      });
+    })();
+  </script>
+</body>
+</html>
